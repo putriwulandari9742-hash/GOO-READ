@@ -1,0 +1,1257 @@
+<!Project URL
+https://jcfxelajuudzzycitfff.supabase.co
+
+Copy
+A RESTful endpoint for querying and managing your database.
+API Key
+
+anon
+public
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpjZnhlbGFqdXVkenp5Y2l0ZmZmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA2NTcxNzcsImV4cCI6MjA3NjIzMzE3N30.NlWmnKV4qoZARrOXQlehrr5MPrL7S6OPeZSw5YJsf9Q
+
+CopyDOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perpustakaan Digital</title>
+    <!-- Menggunakan Tailwind CSS untuk styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Google Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Style kustom untuk transisi dan tampilan yang lebih baik */
+        .book-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .book-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 9999px;
+            font-weight: 600;
+        }
+        .status-tersedia { background-color: #10B981; color: white; }
+        .status-dipinjam { background-color: #F59E0B; color: white; }
+        .status-dibaca { background-color: #3B82F6; color: white; }
+        
+        /* Modal & Reader Page transition */
+        #detailModal.hidden, #login-page.hidden, #main-app.hidden, #reader-page.hidden {
+            display: none;
+        }
+        .modal-content, #reader-page {
+            animation: slide-up 0.3s ease-out;
+        }
+        .modal-content {
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        @keyframes slide-up {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .review-item {
+            border-bottom: 1px solid #e5e7eb; /* dark:border-gray-700 */
+        }
+        .dark .review-item {
+            border-bottom-color: #374151;
+        }
+        .review-item:last-child {
+            border-bottom: none;
+        }
+        .recommendation-item img {
+            transition: transform 0.2s ease-in-out;
+        }
+        .recommendation-item:hover img {
+            transform: scale(1.05);
+        }
+        /* Favorite button style */
+        .favorite-btn:hover svg {
+            transform: scale(1.1);
+        }
+        /* Reader content styling */
+        #reader-content p {
+            margin-bottom: 1.25em;
+            line-height: 1.7;
+        }
+        #reader-content h3 {
+            font-size: 1.5em;
+            margin-top: 1.5em;
+            margin-bottom: 0.75em;
+            font-weight: 600;
+        }
+        /* Custom scrollbar for modal and reader */
+        .modal-content::-webkit-scrollbar, #reader-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        .modal-content::-webkit-scrollbar-track, #reader-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .dark .modal-content::-webkit-scrollbar-track, .dark #reader-content::-webkit-scrollbar-track {
+            background: #2d3748;
+        }
+        .modal-content::-webkit-scrollbar-thumb, #reader-content::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        .modal-content::-webkit-scrollbar-thumb:hover, #reader-content::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
+
+    <!-- Halaman Login -->
+    <div id="login-page" class="fixed inset-0 bg-gray-100 dark:bg-gray-900 flex items-center justify-center z-[60]">
+        <div class="w-full max-w-sm p-8 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+            <h2 class="text-3xl font-bold text-center text-blue-600 dark:text-blue-400 mb-2">Selamat Datang</h2>
+            <p class="text-center text-gray-600 dark:text-gray-400 mb-6">Silakan login untuk melanjutkan</p>
+            <form id="login-form">
+                <div class="mb-4">
+                    <label for="username" class="block text-sm font-medium mb-2">Username</label>
+                    <input type="text" id="username" class="w-full p-3 rounded-lg bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+                </div>
+                <div class="mb-6">
+                    <label for="password" class="block text-sm font-medium mb-2">Password</label>
+                    <div class="relative">
+                        <input type="password" id="password" class="w-full p-3 pr-12 rounded-lg bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+                        <button type="button" id="toggle-password" class="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                            <!-- Ikon mata untuk menampilkan password -->
+                            <svg id="eye-icon" class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <!-- Ikon mata tercoret untuk menyembunyikan password -->
+                            <svg id="eye-off-icon" class="w-5 h-5 hidden" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><line x1="2" x2="22" y1="2" y2="22"></line></svg>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg hover:bg-blue-700 transition duration-300">Login</button>
+                <p id="login-error" class="text-red-500 text-sm text-center mt-4 hidden">Username atau password salah.</p>
+                <p class="text-xs text-gray-400 text-center mt-4">Gunakan akun siswa (siswa/siswapintar) atau guru (guru/gurubijak).</p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Konten Aplikasi Utama -->
+    <div id="main-app" class="hidden">
+        <div class="container mx-auto p-4 md:p-8">
+            <!-- Banner Notifikasi -->
+            <div id="notification-banner" class="bg-blue-500 text-white p-3 rounded-lg flex justify-between items-center mb-6 shadow-lg">
+                <p class="text-sm md:text-base">
+                    <strong data-key="notification_title">Pembaruan!</strong> <span data-key="notification_body">Koleksi buku fiksi ilmiah baru telah ditambahkan. Ayo jelajahi!</span>
+                </p>
+                <button id="close-notification" class="text-white hover:bg-blue-600 rounded-full p-1">
+                    <svg class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+
+            <header class="text-center mb-8">
+                <h1 class="text-4xl md:text-5xl font-bold text-blue-600 dark:text-blue-400" data-key="header_title">Perpustakaan Digital</h1>
+                <p class="mt-2 text-lg text-gray-600 dark:text-gray-400" data-key="header_subtitle">Jelajahi, Pinjam, dan Baca Buku Favorit Anda</p>
+                
+                <!-- Controls: Language, Autoplay, Logout -->
+                <div class="mt-4 flex justify-center items-center space-x-2 md:space-x-4 flex-wrap gap-y-2">
+                    <!-- Language buttons -->
+                    <div class="flex items-center space-x-2">
+                        <button id="lang-id" class="px-3 py-1 text-sm font-semibold rounded-full focus:outline-none transition">ID</button>
+                        <div class="w-8 h-px bg-gray-300 dark:bg-gray-600"></div>
+                        <button id="lang-en" class="px-3 py-1 text-sm font-semibold rounded-full focus:outline-none transition">EN</button>
+                    </div>
+                    
+                    <!-- Autoplay Toggle -->
+                    <div class="flex items-center space-x-2">
+                        <label for="autoplay-toggle" class="text-sm font-medium cursor-pointer" data-key="autoplay_label">Audio Otomatis</label>
+                        <button type="button" role="switch" aria-checked="false" id="autoplay-toggle" class="bg-gray-200 relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 dark:bg-gray-700">
+                            <span aria-hidden="true" id="autoplay-toggle-circle" class="translate-x-0 pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"></span>
+                        </button>
+                    </div>
+                
+                    <!-- Logout Button -->
+                    <button id="logout-btn" class="px-3 py-1 text-sm font-semibold rounded-full focus:outline-none transition bg-red-500 text-white hover:bg-red-600">Logout</button>
+                </div>
+            </header>
+
+            <!-- Fitur Pencarian -->
+            <div class="mb-8 max-w-2xl mx-auto">
+                <div class="relative">
+                    <input type="text" id="searchInput" placeholder="Cari judul atau penulis buku..." data-key="search_placeholder" class="w-full p-4 pl-12 rounded-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 focus:ring-2 focus:ring-blue-500 focus:outline-none transition">
+                    <svg class="w-6 h-6 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </div>
+            </div>
+
+            <!-- Kategori Buku -->
+            <div id="category-filters" class="mb-8 flex justify-center flex-wrap gap-2 md:gap-3">
+                <!-- Tombol kategori akan dimasukkan di sini oleh JavaScript -->
+            </div>
+
+
+            <!-- Daftar Buku -->
+            <main id="book-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                <!-- Kartu buku akan dimasukkan di sini oleh JavaScript -->
+            </main>
+        </div>
+    </div>
+
+
+    <!-- Modal untuk Detail Buku, Status, dan Rating -->
+    <div id="detailModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 z-50 hidden">
+        <div class="modal-content bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md p-6 relative">
+            <button id="closeModal" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 transition z-10">
+                <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+            
+            <div class="flex flex-col items-center text-center">
+                <img id="modalCover" src="" alt="Sampul Buku" class="w-40 h-56 object-cover rounded-lg mb-4 shadow-lg" onerror="this.onerror=null;this.src='https://placehold.co/160x224/334155/e2e8f0?text=Cover+Not+Found';"/>
+                <div class="flex items-center justify-center gap-2">
+                    <h2 id="modalTitle" class="text-2xl font-bold"></h2>
+                    <button id="modalFavoriteBtn" class="favorite-btn text-red-500 transition">
+                         <!-- SVG Hati akan diisi oleh JS -->
+                    </button>
+                </div>
+                <p id="modalAuthor" class="text-gray-600 dark:text-gray-400 mb-4"></p>
+                <p id="modalDescription" class="text-sm text-gray-500 dark:text-gray-400 mb-6"></p>
+
+                <!-- Pilihan Status -->
+                <div class="w-full mb-6">
+                    <label for="statusSelect" class="block text-sm font-medium mb-2" data-key="modal_status_label">Status Bacaan:</label>
+                    <select id="statusSelect" class="w-full p-2 rounded-md bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <option value="Tersedia" data-key="status_tersedia">Tersedia</option>
+                        <option value="Dipinjam" data-key="status_dipinjam">Sedang Dipinjam</option>
+                        <option value="Dibaca" data-key="status_dibaca">Selesai Dibaca</option>
+                    </select>
+                </div>
+
+                <!-- Rating Bintang -->
+                <div class="w-full mb-6">
+                    <label class="block text-sm font-medium mb-2" data-key="modal_rating_label">Beri Rating:</label>
+                    <div id="ratingStars" class="flex justify-center space-x-2 text-3xl text-gray-400">
+                        <!-- Bintang akan di-generate oleh JS -->
+                    </div>
+                </div>
+
+                 <!-- Tombol Aksi -->
+                <div class="w-full mb-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <a id="downloadLink" href="#" target="_blank" data-key="modal_download_button" class="block w-full text-center bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg hover:bg-blue-700 transition duration-300">
+                        Unduh E-Book
+                    </a>
+                    <button id="readStoryBtn" data-key="modal_read_story_button" class="w-full bg-green-600 text-white font-semibold py-3 px-4 rounded-lg hover:bg-green-700 transition duration-300">
+                        Baca Cerita
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pojok Audio -->
+            <div class="w-full text-left border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
+                <h3 class="text-lg font-semibold mb-2" data-key="audio_nook_title">Pojok Audio</h3>
+                <p id="modalNarration" class="text-sm text-gray-500 dark:text-gray-400 mb-3 italic"></p>
+                <div class="flex items-center space-x-3">
+                    <button id="audioPlayPauseBtn" class="bg-blue-600 text-white rounded-full p-2 hover:bg-blue-700 transition focus:outline-none">
+                        <svg id="playIcon" class="w-5 h-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        <svg id="pauseIcon" class="w-5 h-5 hidden" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                    </button>
+                    <div class="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-600">
+                        <div id="audioProgress" class="bg-blue-500 h-2 rounded-full" style="width: 0%"></div>
+                    </div>
+                </div>
+                <audio id="bookAudio" class="hidden"></audio>
+            </div>
+
+
+            <!-- Bagian Ulasan -->
+            <div class="w-full text-left border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
+                <h3 class="text-lg font-semibold mb-3" data-key="reviews_title">Ulasan Pengguna</h3>
+                <div id="modalReviewsList" class="space-y-3 mb-4 max-h-40 overflow-y-auto">
+                    <!-- Ulasan akan ditampilkan di sini -->
+                </div>
+                <form id="reviewForm">
+                    <input type="text" id="reviewerName" placeholder="Nama Anda" data-key="review_name_placeholder" class="w-full p-2 mb-2 rounded-md bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600" required>
+                    <textarea id="reviewComment" placeholder="Tulis ulasan Anda..." data-key="review_comment_placeholder" class="w-full p-2 mb-2 rounded-md bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600" required></textarea>
+                    <button type="submit" data-key="review_submit_button" class="w-full bg-green-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-600 transition">Kirim Ulasan</button>
+                </form>
+            </div>
+
+            <!-- Bagian Rekomendasi -->
+            <div class="w-full text-left border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
+                <h3 class="text-lg font-semibold mb-3" data-key="recommendations_title">Rekomendasi Untuk Anda</h3>
+                <div id="recommendationsList" class="grid grid-cols-3 gap-4">
+                    <!-- Rekomendasi akan ditampilkan di sini -->
+                </div>
+            </div>
+
+
+            <div class="w-full mt-6">
+                <button id="saveChanges" data-key="modal_save_button" class="w-full bg-gray-200 dark:bg-gray-600 text-gray-800 dark:text-gray-200 font-semibold py-3 px-4 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500 transition duration-300">
+                    Simpan Perubahan & Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Halaman Baca Cerita -->
+    <div id="reader-page" class="hidden fixed inset-0 bg-white dark:bg-gray-900 z-[60] p-4 sm:p-6 md:p-8">
+        <div class="max-w-4xl mx-auto h-full flex flex-col">
+            <header class="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-gray-700 mb-4 flex-shrink-0">
+                <h2 id="reader-title" class="text-2xl sm:text-3xl font-bold text-blue-600 dark:text-blue-400 truncate"></h2>
+                <button id="back-to-library-btn" class="flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-full bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                    <span data-key="reader_back_button">Kembali</span>
+                </button>
+            </header>
+            <article id="reader-content" class="text-gray-700 dark:text-gray-300 flex-grow overflow-y-auto pr-2">
+                <!-- Teks cerita akan dimasukkan di sini -->
+            </article>
+        </div>
+    </div>
+
+    <!-- Background Music Player -->
+    <div id="music-player" class="fixed bottom-4 right-4 bg-white dark:bg-gray-800 p-3 rounded-lg shadow-2xl w-64 z-[55]">
+        <div class="flex items-center justify-between mb-2">
+            <h4 class="text-sm font-semibold" data-key="music_player_title">Pemutar Musik</h4>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-gray-500"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+        </div>
+        <select id="song-select" class="w-full p-2 text-sm rounded-md bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 mb-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <!-- Pilihan lagu akan ditambahkan oleh JS -->
+        </select>
+        <div class="flex items-center space-x-2">
+            <button id="music-play-pause-btn" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 transition">
+                <svg id="music-play-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                <svg id="music-pause-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 hidden"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+            </button>
+            <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700">
+        </div>
+        <audio id="background-audio" loop></audio>
+    </div>
+
+
+    <script>
+        // Data buku awal (default)
+        const initialBooks = [
+            {
+                id: 1,
+                title: { id: "Bumi Manusia", en: "This Earth of Mankind" },
+                author: "Pramoedya Ananta Toer",
+                cover: "https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1535904839l/170363.jpg",
+                description: { 
+                    id: "Sebuah roman sejarah yang mengambil latar belakang Hindia Belanda pada awal abad ke-20.",
+                    en: "A historical novel set in the Dutch East Indies during the early 20th century."
+                },
+                narration: {
+                    id: "Dengarkan narasi yang membawa Anda ke era Hindia Belanda, di mana seorang pribumi terpelajar menantang batas-batas kolonialisme.",
+                    en: "Listen to a narration that takes you to the Dutch East Indies era, where an educated native challenges the boundaries of colonialism."
+                },
+                fullStory: {
+                    id: `<h3>Bab Awal: Dunia yang Terbuka</h3><p>Kisah ini dimulai dengan Minke, seorang pemuda pribumi Jawa yang memiliki hak istimewa untuk bersekolah di Hogere Burger School (HBS) di Surabaya, sebuah sekolah elit yang didominasi oleh orang-orang Eropa. Minke bukan hanya cerdas secara akademis, tetapi juga seorang penulis berbakat yang tulisannya, dengan nama samaran Max Tollenaar, dikagumi di kalangan pembaca berbahasa Belanda. Kehidupannya yang relatif nyaman dan penuh harapan berubah total ketika seorang teman, Robert Suurhof, mengajaknya mengunjungi Boerderij Buitenzorg, kediaman keluarga Mellema.</p><p>Di sana, ia bertemu dengan Annelies Mellema, seorang gadis Indo-Eropa yang cantik dan rapuh, serta ibunya yang luar biasa, Nyai Ontosoroh. Nyai Ontosoroh, yang nama aslinya Sanikem, adalah seorang "gundik" yang dibeli oleh Herman Mellema. Namun, jauh dari citra seorang gundik yang tak berdaya, Nyai adalah seorang wanita yang cerdas, mandiri, dan cakap dalam mengelola bisnis pertanian yang besar. Minke segera terpesona, bukan hanya oleh kecantikan Annelies, tetapi juga oleh kekuatan dan kecerdasan Nyai Ontosoroh. Ia melihat di dalam diri Nyai perwujudan dari pribumi yang melawan takdirnya, yang belajar membaca, menulis, dan berbisnis hingga melampaui banyak orang Eropa.</p><h3>Bab Tengah: Cinta, Pengetahuan, dan Konflik</h3><p>Minke memutuskan untuk tinggal di Boerderij Buitenzorg, sebuah keputusan yang ditentang oleh keluarganya sendiri yang prihatin dengan statusnya yang berhubungan dengan seorang nyai. Di bawah bimbingan Nyai Ontosoroh, wawasan Minke tentang dunia kolonial yang tidak adil semakin terbuka. Ia belajar tentang hukum yang timpang, di mana status seorang pribumi selalu berada di bawah Eropa, tidak peduli seberapa berpendidikan atau kaya mereka. Cinta antara Minke dan Annelies pun bersemi. Hubungan mereka, yang didukung penuh oleh Nyai, menjadi simbol persatuan antara dunia pribumi terpelajar dan kekuatan ekonomi lokal yang mandiri.</p><p>Namun, kebahagiaan mereka tidak berlangsung lama. Kematian mendadak Herman Mellema memicu serangkaian peristiwa hukum yang menghancurkan. Maurits Mellema, anak sah Herman Mellema dari istri Belandanya, datang untuk mengklaim seluruh harta warisan, termasuk perusahaan dan hak asuh atas Annelies. Hukum kolonial berpihak padanya. Nyai Ontosoroh, sebagai seorang nyai, tidak memiliki hak hukum apa pun atas perusahaan yang ia bangun dengan tangannya sendiri, tidak juga atas anaknya sendiri, Annelies.</p><h3>Bab Akhir: Perlawanan dan Kehilangan</h3><p>Minke, dengan penanya, dan Nyai, dengan kekuatannya, berjuang melawan ketidakadilan ini. Minke menulis serangkaian artikel yang mengekspos kebobrokan hukum kolonial, mendapatkan simpati dari sebagian kalangan Eropa yang tercerahkan. Namun, kekuatan hukum dan rasisme pada masa itu terlalu besar untuk dilawan. Pengadilan memutuskan bahwa Annelies harus dibawa ke Belanda untuk diasuh oleh keluarga Maurits. Nyai Ontosoroh kehilangan segalanya. Annelies, yang rapuh dan sangat bergantung pada ibunya dan Minke, dipisahkan secara paksa.</p><p>Novel ini berakhir dengan adegan yang memilukan di pelabuhan, di mana Minke dan Nyai Ontosoroh mengucapkan selamat tinggal pada Annelies yang dibawa pergi oleh kapal. Di tengah keputusasaan itu, Nyai Ontosoroh membisikkan kata-kata yang menjadi inti dari perlawanan mereka: "Kita telah melawan, Nak, Nyo, sebaik-baiknya, sehormat-hormatnya." Meskipun kalah secara hukum, mereka tidak pernah menyerah dalam perjuangan martabat. Minke pun menyadari bahwa perjuangannya sebagai seorang terpelajar dan penulis baru saja dimulai.</p>`,
+                    en: `<h3>Chapter 1: A World Unveiled</h3><p>The story begins with Minke, a young Javanese native privileged enough to attend the Hogere Burger School (HBS) in Surabaya, an elite school dominated by Europeans. Minke is not only academically bright but also a talented writer whose works, under the pseudonym Max Tollenaar, are admired among Dutch-speaking readers. His relatively comfortable and promising life takes a dramatic turn when a friend, Robert Suurhof, invites him to visit Boerderij Buitenzorg, the Mellema family estate.</p><p>There, he meets Annelies Mellema, a beautiful and fragile Indo-European girl, and her extraordinary mother, Nyai Ontosoroh. Nyai Ontosoroh, whose real name is Sanikem, was a "concubine" sold to Herman Mellema. However, far from the image of a helpless concubine, Nyai is an intelligent, independent, and capable woman who manages a large agricultural business. Minke is immediately captivated, not only by Annelies's beauty but also by Nyai Ontosoroh's strength and intellect. He sees in Nyai the embodiment of a native who defies her fate, who learned to read, write, and conduct business, surpassing many Europeans.</p><h3>Chapter 2: Love, Knowledge, and Conflict</h3><p>Minke decides to live at Boerderij Buitenzorg, a decision opposed by his own family, who are concerned about his association with a nyai. Under Nyai Ontosoroh's guidance, Minke's understanding of the unjust colonial world deepens. He learns about the biased laws where a native's status is always beneath a European's, no matter how educated or wealthy they are. Love blossoms between Minke and Annelies. Their relationship, fully supported by Nyai, becomes a symbol of the union between the educated native world and independent local economic power.</p><p>However, their happiness is short-lived. The sudden death of Herman Mellema triggers a devastating series of legal events. Maurits Mellema, Herman Mellema's legitimate son from his Dutch wife, arrives to claim the entire inheritance, including the company and custody of Annelies. Colonial law is on his side. Nyai Ontosoroh, as a nyai, has no legal rights to the company she built with her own hands, nor to her own child, Annelies.</p><h3>Chapter 3: Resistance and Loss</h3><p>Minke, with his pen, and Nyai, with her strength, fight against this injustice. Minke writes a series of articles exposing the corruption of colonial law, gaining sympathy from some enlightened European circles. However, the power of the law and the racism of the era are too great to overcome. The court rules that Annelies must be taken to the Netherlands to be raised by Maurits's family. Nyai Ontosoroh loses everything. Annelies, fragile and deeply dependent on her mother and Minke, is forcibly separated from them.</p><p>The novel ends with a heartbreaking scene at the harbor, where Minke and Nyai Ontosoroh bid farewell to Annelies as she is taken away by ship. Amid the despair, Nyai Ontosoroh whispers the words that become the core of their resistance: "We have fought, Son, Nyo, as best we could, as honorably as we could." Though legally defeated, they never surrendered their dignity. Minke realizes that his struggle as an educated native and a writer has only just begun.</p>`
+                },
+                genre: "Sejarah",
+                audioSrc: "https://cdn.pixabay.com/download/audio/2022/10/18/audio_b2518b5683.mp3",
+                downloadUrl: "#", 
+                status: "Tersedia",
+                rating: 4,
+                isFavorite: true,
+                reviews: [
+                    { user: "Budi", comment: "Buku yang membuka wawasan sejarah!" },
+                    { user: "Siti", comment: "Karakter Minke sangat kuat." }
+                ]
+            },
+            {
+                id: 2,
+                title: { id: "Laskar Pelangi", en: "The Rainbow Troops" },
+                author: "Andrea Hirata",
+                cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1388192665l/1133321.jpg",
+                description: {
+                    id: "Kisah inspiratif tentang persahabatan dan perjuangan 10 anak di Belitung untuk mendapatkan pendidikan.",
+                    en: "An inspiring story about the friendship and struggle of 10 children in Belitung to get an education."
+                },
+                narration: {
+                    id: "Selami semangat persahabatan dan impian yang tak pernah padam dari anak-anak Belitung melalui alunan musik yang penuh harapan.",
+                    en: "Dive into the spirit of friendship and the unyielding dreams of the children of Belitung through hopeful melodies."
+                },
+                fullStory: {
+                    id: `<h3>Sekolah di Ujung Harapan</h3><p>Di sebuah desa miskin di Pulau Belitung, tersebutlah sebuah sekolah dasar Islam bernama SD Muhammadiyah Gantong. Sekolah ini begitu reyot hingga nyaris rubuh, dan nasibnya bergantung pada jumlah murid baru setiap tahunnya. Hari itu adalah hari yang menentukan. Pak Harfan, sang kepala sekolah, dan Bu Muslimah, satu-satunya guru, menunggu dengan cemas. Mereka membutuhkan sepuluh murid agar sekolah tidak ditutup oleh pemerintah. Sembilan anak telah mendaftar, namun mereka butuh satu lagi. Di tengah keputusasaan, muncullah Harun, seorang anak dengan keterbelakangan mental, yang menjadi penyelamat sekolah. Sepuluh anak itulah yang kemudian dikenal sebagai Laskar Pelangi.</p><p>Kisah ini dinarasikan oleh Ikal, salah satu dari sepuluh murid tersebut. Ia memperkenalkan kita pada teman-temannya yang unik: Lintang, si jenius dari keluarga nelayan miskin yang harus menempuh 80 km setiap hari dengan sepeda; Mahar, seniman eksentrik yang imajinatif; Sahara, satu-satunya gadis yang keras kepala; dan yang lainnya, masing-masing dengan karakter dan impian mereka sendiri. Di bawah bimbingan Bu Mus yang penuh dedikasi, mereka belajar di tengah segala keterbatasan. Mereka tidak punya seragam yang layak, gedung sekolah mereka bocor, dan fasilitas belajar sangat minim. Namun, semangat mereka untuk belajar tidak pernah padam.</p><h3>Kecerdasan, Seni, dan Mimpi</h3><p>Lintang adalah bintang kelas yang sesungguhnya. Kecintaannya pada sains dan matematika menular kepada teman-temannya. Ia adalah bukti bahwa kecerdasan tidak mengenal status sosial. Di sisi lain, Mahar membawa warna ke dalam kehidupan mereka melalui seni. Idenya yang aneh dan cemerlang berhasil membawa SD Muhammadiyah memenangkan karnaval 17 Agustus, mengalahkan sekolah-sekolah kaya milik PN Timah, sebuah perusahaan pertambangan yang ironisnya mengeruk kekayaan dari tanah mereka namun membiarkan penduduk lokal dalam kemiskinan. Kemenangan itu adalah momen kebanggaan yang membuktikan bahwa kreativitas dan semangat bisa mengalahkan materi.</p><p>Kisah mereka dipenuhi dengan momen-momen lucu, mengharukan, dan inspiratif. Mulai dari perjuangan mereka menghadapi Bodenga, buaya raksasa penunggu sungai, hingga cinta monyet pertama Ikal kepada A Ling, gadis Tionghoa penjaga toko. Setiap hari adalah petualangan, dan setiap pelajaran adalah anugerah. Mereka belajar tentang persahabatan yang tulus, tentang pentingnya mimpi, dan tentang kekuatan pendidikan untuk mengubah nasib.</p><h3>Akhir dari Sebuah Era</h3><p>Namun, realitas kehidupan yang keras akhirnya datang menghampiri. Setelah ayahnya meninggal, Lintang, sang jenius yang menjadi harapan terbesar mereka, terpaksa putus sekolah untuk menafkahi keluarganya. Kepergian Lintang adalah pukulan telak bagi Laskar Pelangi dan Bu Mus. Itu adalah simbol dari bagaimana kemiskinan dapat memadamkan potensi paling cemerlang sekalipun. Satu per satu, anggota Laskar Pelangi melanjutkan jalan hidup mereka masing-masing, membawa serta kenangan dan pelajaran berharga dari sekolah kecil mereka. Meskipun sekolah itu pada akhirnya ditutup, semangat Laskar Pelangi tetap hidup dalam diri mereka, membuktikan bahwa pendidikan sejati bukanlah tentang gedung yang megah, tetapi tentang guru yang tulus dan murid yang bersemangat.</p>`,
+                    en: `<h3>A School on the Edge of Hope</h3><p>In a poor village on Belitung Island, there stood an Islamic elementary school named SD Muhammadiyah Gantong. The school was so dilapidated it was on the verge of collapse, and its fate depended on the number of new students each year. That day was a decisive one. Pak Harfan, the principal, and Bu Muslimah, the sole teacher, waited anxiously. They needed ten students to prevent the school from being shut down by the government. Nine children had registered, but they needed one more. Amidst despair, Harun, a boy with a mental disability, appeared, becoming the school's savior. These ten children would come to be known as the Rainbow Troops.</p><p>The story is narrated by Ikal, one of the ten students. He introduces us to his unique friends: Lintang, a genius from a poor fisherman's family who had to cycle 80 km every day; Mahar, an eccentric and imaginative artist; Sahara, the only girl, who was very stubborn; and the others, each with their own character and dreams. Under the dedicated guidance of Bu Mus, they studied amidst all limitations. They didn't have proper uniforms, their school building leaked, and learning facilities were minimal. Yet, their spirit for learning never waned.</p><h3>Intelligence, Art, and Dreams</h3><p>Lintang was the true star of the class. His love for science and math was infectious. He was proof that intelligence knows no social status. On the other hand, Mahar brought color to their lives through art. His strange and brilliant ideas led SD Muhammadiyah to win the August 17th carnival, defeating the wealthy schools owned by PN Timah, a mining company that ironically exploited their land while leaving the local population in poverty. That victory was a moment of pride that proved creativity and spirit could triumph over material wealth.</p><p>Their story is filled with funny, heartwarming, and inspiring moments. From their struggle against Bodenga, a giant crocodile guarding the river, to Ikal's first crush on A Ling, a Chinese girl who worked at a store. Every day was an adventure, and every lesson was a gift. They learned about true friendship, the importance of dreams, and the power of education to change one's destiny.</p><h3>The End of an Era</h3><p>However, the harsh reality of life eventually caught up with them. After his father passed away, Lintang, the genius who was their greatest hope, was forced to drop out of school to support his family. Lintang's departure was a severe blow to the Rainbow Troops and Bu Mus. It symbolized how poverty could extinguish even the brightest potential. One by one, the members of the Rainbow Troops went on their separate ways, carrying with them precious memories and lessons from their small school. Although the school was eventually closed, the spirit of the Rainbow Troops lived on within them, proving that true education is not about grand buildings, but about sincere teachers and eager students.</p>`
+                },
+                genre: "Inspiratif",
+                audioSrc: "https://cdn.pixabay.com/download/audio/2022/08/23/audio_83a938c057.mp3",
+                downloadUrl: "#",
+                status: "Dipinjam",
+                rating: 5,
+                isFavorite: false,
+                reviews: [
+                     { user: "Alex", comment: "Sangat inspiratif, wajib dibaca." }
+                ]
+            },
+            {
+                id: 3,
+                title: { id: "Cantik Itu Luka", en: "Beauty Is a Wound" },
+                author: "Eka Kurniawan",
+                cover: "https://images.gr-assets.com/books/1428694806l/25302213.jpg",
+                description: {
+                    id: "Sebuah novel epik yang memadukan sejarah, mitos, dan kisah keluarga di Indonesia.",
+                    en: "An epic novel that combines history, myth, and family stories in Indonesia."
+                },
+                fullStory: {
+                    id: `<p>Di kota fiksi Halimunda, Dewi Ayu, seorang pelacur legendaris, bangkit dari kuburnya setelah 21 tahun meninggal dunia. Kebangkitannya membuka kembali kotak pandora berisi kisah-kisah kelam, cinta tragis, dan kekerasan yang membentang sepanjang sejarah Indonesia modern. Kisahnya adalah pusat dari narasi epik ini, yang melacak kehidupan empat generasi keluarganya.</p><p>Dewi Ayu sendiri adalah produk dari era kolonial, anak dari seorang ibu pribumi dan ayah Belanda. Ia tumbuh menjadi wanita yang sangat cantik, tetapi kecantikannya menjadi kutukan yang membawanya ke dalam dunia pelacuran selama pendudukan Jepang dan masa-masa setelahnya. Dari rahimnya, lahir tiga putri yang semuanya sangat cantik, namun nasib mereka penuh tragedi. Putri keempatnya, yang ia beri nama Cantik, lahir dengan wajah yang sangat buruk rupa, sebuah ironi dari nama yang disandangnya. Dewi Ayu berharap dengan keburukan rupa itu, putrinya akan terhindar dari penderitaan yang ia dan kakak-kakaknya alami karena kecantikan.</p><p>Novel ini melompat-lompat melintasi waktu, menceritakan kisah-kisah yang saling terkait dari para karakter: dari kekejaman masa perang, pemberontakan komunis, hingga kediktatoran militer. Eka Kurniawan dengan mahir memadukan realisme magis dengan fakta sejarah, menciptakan dunia yang brutal sekaligus puitis. Ada kisah tentang hantu, preman yang tak bisa mati, dan cinta yang melampaui batas nalar. Semua kisah ini berpusat pada pertanyaan tentang warisan kekerasan dan bagaimana luka-luka masa lalu terus menghantui generasi-generasi berikutnya. Kisah Cantik, si buruk rupa, menjadi benang merah yang mengungkap rahasia-rahasia keluarga yang paling kelam, membuktikan bahwa luka tidak hanya diwariskan melalui darah, tetapi juga melalui cerita.</p>`,
+                    en: `<p>In the fictional town of Halimunda, Dewi Ayu, a legendary prostitute, rises from her grave 21 years after her death. Her resurrection reopens a Pandora's box of dark tales, tragic love, and violence that spans the length of modern Indonesian history. Her story is the epicenter of this epic narrative, which traces the lives of four generations of her family.</p><p>Dewi Ayu herself is a product of the colonial era, the daughter of a native mother and a Dutch father. She grows into a stunningly beautiful woman, but her beauty becomes a curse that leads her into prostitution during the Japanese occupation and the periods that followed. From her womb, three daughters are born, all exceedingly beautiful, yet their fates are filled with tragedy. Her fourth daughter, whom she names Beauty, is born with a terribly ugly face, an irony of her name. Dewi Ayu hopes that with this ugliness, her daughter will be spared the suffering she and her sisters endured because of beauty.</p><p>The novel jumps across time, telling the interconnected stories of its characters: from the brutality of wartime, the communist insurgency, to the military dictatorship. Eka Kurniawan masterfully blends magical realism with historical facts, creating a world that is both brutal and poetic. There are tales of ghosts, unkillable gangsters, and love that transcends reason. All these stories center on the question of the legacy of violence and how the wounds of the past continue to haunt subsequent generations. The story of Beauty, the ugly one, becomes the common thread that unravels the family's darkest secrets, proving that wounds are inherited not only through blood but also through stories.</p>`
+                },
+                genre: "Sejarah",
+                audioSrc: "https://cdn.pixabay.com/download/audio/2023/10/11/audio_a16bb5a3e1.mp3",
+                downloadUrl: "#",
+                status: "Tersedia",
+                rating: 3.5,
+                isFavorite: false,
+                reviews: []
+            },
+            {
+                id: 4,
+                title: { id: "Negeri 5 Menara", en: "The Land of 5 Towers" },
+                author: "Ahmad Fuadi",
+                cover: "https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1553580838l/6446759.jpg",
+                description: {
+                    id: "Perjalanan hidup Alif dari Maninjau yang menempuh pendidikan di Pondok Madani, Ponorogo.",
+                    en: "The life journey of Alif from Maninjau who studied at Pondok Madani, Ponorogo."
+                },
+                fullStory: {
+                    id: `<p>Alif Fikri adalah seorang remaja dari Maninjau, Sumatera Barat, yang baru saja lulus SMP. Impiannya sederhana: masuk SMA di Bukittinggi dan kemudian melanjutkan ke ITB seperti idolanya, B.J. Habibie. Namun, ibunya (Amak) memiliki keinginan lain. Amak ingin Alif menjadi pemimpin agama seperti Buya Hamka, dan karena itu, ia harus melanjutkan pendidikan di Pondok Madani, sebuah pesantren modern di Ponorogo, Jawa Timur.</p><p>Dengan berat hati, Alif menuruti keinginan Amak. Awal kehidupannya di Pondok Madani terasa seperti di penjara. Peraturan yang sangat ketat, disiplin yang keras, dan kewajiban berbahasa Arab dan Inggris setiap saat membuatnya merasa tertekan. Namun, semua mulai berubah ketika ia bertemu dengan lima sahabat dari berbagai penjuru Indonesia: Raja dari Medan, Said dari Surabaya, Dulmajid dari Sumenep, Atang dari Bandung, dan Baso dari Gowa. Mereka, yang sering berkumpul di bawah menara masjid, menamakan diri mereka Sahibul Menara (Pemilik Menara).</p><p>Bersama-sama, mereka saling menguatkan dalam menghadapi kerasnya kehidupan pondok. Mereka juga terinspirasi oleh sebuah mantra sederhana namun kuat yang sering diucapkan oleh guru mereka, Kiai Rais: "Man Jadda Wajada" (Siapa yang bersungguh-sungguh, akan berhasil). Mantra ini menjadi pegangan mereka dalam belajar, menghafal, dan berkompetisi. Dari mantra itu, mereka belajar bahwa kesungguhan adalah kunci untuk menaklukkan segala kesulitan. Impian mereka pun mulai terbentuk kembali, tidak lagi terbatas pada satu kota atau satu negara. Di bawah menara masjid, mereka membayangkan diri mereka berada di benua-benua yang berbeda: Alif di Amerika, Raja di Eropa, Baso di Asia, dan seterusnya. Menara masjid menjadi simbol dari seberapa tinggi mereka harus menggantungkan mimpi.</p><p>Novel ini adalah kisah tentang kekuatan persahabatan, ketulusan seorang guru, dan keajaiban sebuah mimpi. Perjalanan Alif dan kawan-kawan mengajarkan bahwa terkadang jalan yang dipilihkan oleh orang tua, meskipun awalnya terasa pahit, bisa jadi adalah jalan terbaik yang membawa kita menuju takdir yang lebih besar dari yang pernah kita bayangkan. Ini adalah cerita tentang bagaimana sebuah mantra sederhana, diucapkan dengan keyakinan, bisa mengubah hidup selamanya.</p>`,
+                    en: `<p>Alif Fikri is a teenager from Maninjau, West Sumatra, who has just graduated from junior high school. His dream is simple: to attend high school in Bukittinggi and then continue to ITB like his idol, B.J. Habibie. However, his mother (Amak) has other wishes. Amak wants Alif to become a religious leader like Buya Hamka, and for that, he must continue his education at Pondok Madani, a modern Islamic boarding school in Ponorogo, East Java.</p><p>Reluctantly, Alif complies with his mother's wish. His initial life at Pondok Madani feels like being in prison. The very strict rules, harsh discipline, and the obligation to speak Arabic and English at all times make him feel oppressed. However, everything begins to change when he meets five friends from different parts of Indonesia: Raja from Medan, Said from Surabaya, Dulmajid from Sumenep, Atang from Bandung, and Baso from Gowa. They, who often gather under the mosque's minaret, call themselves Sahibul Menara (The Owners of the Tower).</p><p>Together, they strengthen each other in facing the hardships of boarding school life. They are also inspired by a simple yet powerful mantra often spoken by their teacher, Kiai Rais: "Man Jadda Wajada" (He who is serious will succeed). This mantra becomes their guide in studying, memorizing, and competing. From it, they learn that sincerity is the key to overcoming all difficulties. Their dreams begin to reshape, no longer limited to one city or one country. Under the minaret, they imagine themselves on different continents: Alif in America, Raja in Europe, Baso in Asia, and so on. The mosque minaret becomes a symbol of how high they should hang their dreams.</p><p>This novel is a story about the power of friendship, the sincerity of a teacher, and the magic of a dream. The journey of Alif and his friends teaches that sometimes the path chosen by parents, though it may seem bitter at first, can be the best path that leads us to a destiny greater than we ever imagined. It's a story of how a simple mantra, spoken with conviction, can change a life forever.</p>`
+                },
+                genre: "Inspiratif",
+                audioSrc: "https://cdn.pixabay.com/download/audio/2022/11/17/audio_831a889b53.mp3",
+                downloadUrl: "#",
+                status: "Dibaca",
+                rating: 4.5,
+                isFavorite: true,
+                reviews: []
+            },
+             {
+                id: 5,
+                title: { id: "Filosofi Teras", en: "Terrace Philosophy" },
+                author: "Henry Manampiring",
+                cover: "https://images-na.ssl-images-amazon.com/images/S/compressed.photo.goodreads.com/books/1543422111l/42949392.jpg",
+                description: {
+                    id: "Sebuah buku pengantar filsafat Stoa yang relevan untuk mengatasi emosi negatif di kehidupan modern.",
+                    en: "An introductory book to Stoic philosophy relevant for overcoming negative emotions in modern life."
+                },
+                fullStory: {
+                    id: `<p>Di tengah hiruk pikuk kehidupan modern yang penuh tekanan, kecemasan, dan emosi negatif, buku ini menawarkan sebuah solusi kuno yang sangat relevan: Filsafat Stoa, atau Stoisisme. Henry Manampiring mengemas filsafat yang lahir di Yunani lebih dari 2000 tahun lalu ini dengan bahasa yang ringan, humor, dan contoh-contoh yang dekat dengan keseharian masyarakat Indonesia. Hasilnya adalah sebuah "buku manual" untuk mencapai ketenangan hidup.</p><p>Salah satu pilar utama yang dibahas adalah "Dikotomi Kendali". Filsafat Stoa mengajarkan bahwa dalam hidup, ada hal-hal yang bisa kita kendalikan sepenuhnya (pikiran, penilaian, dan tindakan kita) dan ada hal-hal yang sama sekali tidak bisa kita kendalikan (opini orang lain, cuaca, kemacetan, bahkan kesehatan dan kekayaan kita pada tingkat tertentu). Sumber utama dari stres dan kecemasan adalah ketika kita mencurahkan energi dan emosi pada hal-hal yang berada di luar kendali kita. Dengan memfokuskan diri pada apa yang bisa kita kendalikan—yaitu respons kita terhadap segala sesuatu—kita bisa mencapai ketenangan batin, atau "apatheia".</p><p>Buku ini tidak berhenti pada teori. Penulis memberikan banyak latihan praktis, seperti "premeditatio malorum" (membayangkan hal-hal buruk yang mungkin terjadi agar kita lebih siap dan tidak terkejut), mempraktikkan rasa syukur, dan bagaimana menghadapi hinaan atau kritik dari orang lain dengan kepala dingin. Dengan membaca buku ini, pembaca diajak untuk membangun sebuah "teras" mental, sebuah ruang di dalam diri yang kokoh dan tidak mudah goyah oleh badai eksternal. Ini bukan tentang menjadi pasif atau apatis, melainkan tentang menjadi proaktif dalam mengelola emosi dan fokus pada kebajikan (virtue) sebagai tujuan tertinggi dalam hidup.</p>`,
+                    en: `<p>Amidst the hustle and bustle of modern life, full of pressure, anxiety, and negative emotions, this book offers an ancient solution that is highly relevant: Stoic Philosophy, or Stoicism. Henry Manampiring packages this philosophy, born in Greece over 2000 years ago, with light language, humor, and examples close to the daily lives of Indonesians. The result is a "manual" for achieving a tranquil life.</p><p>One of the main pillars discussed is the "Dichotomy of Control." Stoic philosophy teaches that in life, there are things we can fully control (our thoughts, judgments, and actions) and things we cannot control at all (other people's opinions, the weather, traffic jams, and even our health and wealth to a certain extent). The primary source of stress and anxiety is when we pour our energy and emotions into things that are beyond our control. By focusing on what we can control—our response to everything—we can achieve inner peace, or "apatheia."</p><p>The book does not stop at theory. The author provides many practical exercises, such as "premeditatio malorum" (imagining bad things that might happen so we are better prepared and not surprised), practicing gratitude, and how to face insults or criticism from others with a cool head. By reading this book, readers are invited to build a mental "terrace," a sturdy inner space that is not easily shaken by external storms. This is not about being passive or apathetic, but about being proactive in managing emotions and focusing on virtue as the highest goal in life.</p>`
+                },
+                genre: "Self-Help",
+                audioSrc: "https://cdn.pixabay.com/download/audio/2022/05/22/audio_173b2241e1.mp3",
+                downloadUrl: "#",
+                status: "Tersedia",
+                rating: 4.8,
+                isFavorite: false,
+                reviews: []
+            },
+            {
+                id: 6,
+                title: { id: "Laut Bercerita", en: "The Sea Speaks His Name" },
+                author: "Leila S. Chudori",
+                cover: "https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1508212154l/36429911.jpg",
+                description: {
+                    id: "Kisah tentang sekelompok aktivis mahasiswa yang diculik dan hilang pada masa Orde Baru.",
+                    en: "The story of a group of student activists who were kidnapped and disappeared during the New Order era."
+                },
+                fullStory: {
+                    id: `<p>Novel ini terbagi menjadi dua sudut pandang yang saling melengkapi, keduanya menceritakan kisah pilu tentang para aktivis mahasiswa yang menjadi korban penghilangan paksa pada era akhir Orde Baru. Bagian pertama dinarasikan oleh Biru Laut, seorang mahasiswa sastra yang aktif dalam organisasi pro-demokrasi. Melalui matanya, kita melihat semangat perjuangan, diskusi-diskusi rahasia, dan aksi-aksi bawah tanah yang mereka lakukan untuk melawan rezim yang represif. Laut dan kawan-kawannya—Kasih, Alex, Daniel, dan lainnya—adalah potret generasi muda yang berani mengorbankan segalanya demi idealisme.</p><p>Namun, keberanian mereka harus dibayar mahal. Suatu hari, Laut dan teman-temannya diculik oleh sekelompok pria tak dikenal. Mereka dibawa ke sebuah tempat penyekapan rahasia, di mana mereka mengalami penyiksaan fisik dan psikologis yang tak terbayangkan. Di tengah penderitaan itu, ikatan persahabatan mereka diuji. Mereka saling menguatkan, berbagi cerita, dan mencoba bertahan hidup, meskipun harapan semakin menipis. Narasi Laut dari ruang penyekapan ini adalah sebuah testimoni yang menyayat hati tentang kekejaman dan hilangnya kemanusiaan.</p><p>Bagian kedua novel ini beralih ke sudut pandang Asmara Jati, adik dari Biru Laut. Kisahnya dimulai bertahun-tahun setelah Laut dinyatakan hilang. Asmara dan keluarganya hidup dalam penantian yang tak berujung. Setiap hari Minggu, mereka memasak makanan kesukaan Laut, berharap ia akan pulang. Bersama keluarga korban lainnya, mereka membentuk sebuah komunitas, mengadakan Aksi Kamisan di depan Istana Negara, menuntut kejelasan nasib orang-orang yang mereka cintai. Sudut pandang Asmara menunjukkan luka yang ditinggalkan oleh penghilangan paksa tidak hanya pada korban, tetapi juga pada keluarga yang terus berjuang mencari keadilan di tengah kebisuan negara. Laut Bercerita adalah sebuah elegi tentang ingatan, kehilangan, dan perjuangan tanpa akhir untuk menolak lupa.</p>`,
+                    en: `<p>This novel is divided into two complementary perspectives, both telling the tragic story of student activists who were victims of forced disappearances during the late New Order era. The first part is narrated by Biru Laut, a literature student active in a pro-democracy organization. Through his eyes, we see the spirit of struggle, secret discussions, and underground actions they took to fight the repressive regime. Laut and his friends—Kasih, Alex, Daniel, and others—are a portrait of a young generation brave enough to sacrifice everything for their idealism.</p><p>However, their courage comes at a high price. One day, Laut and his friends are kidnapped by a group of unknown men. They are taken to a secret detention center, where they experience unimaginable physical and psychological torture. In the midst of their suffering, their bond of friendship is tested. They support each other, share stories, and try to survive, even as hope dwindles. Laut's narration from this place of confinement is a heart-wrenching testimony to cruelty and the loss of humanity.</p><p>The second part of the novel shifts to the perspective of Asmara Jati, Biru Laut's younger sister. Her story begins years after Laut was declared missing. Asmara and her family live in an endless wait. Every Sunday, they cook Laut's favorite food, hoping he will come home. Together with other victims' families, they form a community, holding the Kamisan Action in front of the State Palace, demanding clarity on the fate of their loved ones. Asmara's perspective shows that the wounds left by forced disappearances affect not only the victims but also the families who continue to fight for justice amidst the state's silence. The Sea Speaks His Name is an elegy about memory, loss, and the unending struggle to refuse to forget.</p>`
+                },
+                genre: "Fiksi",
+                audioSrc: "https://cdn.pixabay.com/download/audio/2022/02/07/audio_45f2a2815a.mp3",
+                downloadUrl: "#",
+                status: "Dipinjam",
+                rating: 4.9,
+                isFavorite: false,
+                reviews: []
+            },
+            {
+                id: 7,
+                title: { id: "Sapiens: Riwayat Singkat Umat Manusia", en: "Sapiens: A Brief History of Humankind" },
+                author: "Yuval Noah Harari",
+                cover: "https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1519734994l/39433641.jpg",
+                description: {
+                    id: "Menjelajahi sejarah manusia dari Zaman Batu hingga Zaman Silikon.",
+                    en: "Exploring human history from the Stone Age to the Silicon Age."
+                },
+                fullStory: {
+                    id: `<p>Buku ambisius ini mencoba merangkum seluruh sejarah umat manusia dalam satu narasi besar. Yuval Noah Harari berpendapat bahwa sejarah Homo sapiens dibentuk oleh tiga revolusi besar: Revolusi Kognitif (sekitar 70.000 tahun lalu), Revolusi Pertanian (sekitar 12.000 tahun lalu), dan Revolusi Ilmiah (sekitar 500 tahun lalu).</p><p>Revolusi Kognitif adalah titik awal yang krusial. Harari berteori bahwa pada masa ini, Sapiens mengalami perubahan genetik pada otaknya yang memungkinkan mereka untuk berpikir dengan cara yang belum pernah ada sebelumnya dan, yang terpenting, untuk berkomunikasi menggunakan bahasa yang kompleks. Kemampuan unik ini memungkinkan Sapiens untuk melakukan dua hal: pertama, berbagi informasi dalam jumlah besar tentang dunia di sekitar mereka, memungkinkan perencanaan dan pelaksanaan strategi yang rumit (seperti berburu mammoth). Kedua, dan yang paling revolusioner, adalah kemampuan untuk membicarakan hal-hal yang tidak ada atau fiksi, seperti roh, bangsa, hukum, hak asasi manusia, dan uang. Kemampuan untuk percaya pada mitos bersama inilah yang memungkinkan Sapiens untuk bekerja sama secara fleksibel dalam jumlah besar, melampaui kelompok kecil yang terikat oleh hubungan personal. Inilah yang memungkinkan kita membangun kota, kerajaan, dan jaringan perdagangan global.</p><p>Revolusi Pertanian sering dianggap sebagai lompatan besar bagi kemanusiaan, tetapi Harari menggambarkannya sebagai "penipuan terbesar dalam sejarah". Meskipun pertanian memungkinkan populasi manusia meledak, ia berpendapat bahwa kehidupan individu rata-rata menjadi lebih buruk. Petani bekerja lebih keras daripada pemburu-pengumpul, memiliki pola makan yang lebih buruk, dan lebih rentan terhadap kelaparan dan penyakit. Lebih jauh lagi, pertanian menciptakan konsep kepemilikan, hierarki sosial, dan elite yang hidup dari kerja keras orang lain.</p><p>Terakhir, Revolusi Ilmiah, yang dipicu oleh pengakuan manusia akan ketidaktahuannya, telah mendorong kemajuan teknologi dan perubahan sosial yang luar biasa cepat dalam beberapa abad terakhir. Revolusi ini, yang terkait erat dengan kapitalisme dan imperialisme, telah memberi Sapiens kekuatan layaknya dewa untuk mengubah planet dan bahkan kehidupan itu sendiri. Namun, Harari menutup dengan pertanyaan provokatif: dengan semua kekuatan ini, apakah kita menjadi lebih bahagia? Dan ke mana kita akan melangkah selanjutnya?</p>`,
+                    en: `<p>This ambitious book attempts to summarize the entire history of humankind in one grand narrative. Yuval Noah Harari argues that the history of Homo sapiens was shaped by three major revolutions: the Cognitive Revolution (c. 70,000 years ago), the Agricultural Revolution (c. 12,000 years ago), and the Scientific Revolution (c. 500 years ago).</p><p>The Cognitive Revolution was the crucial starting point. Harari theorizes that during this time, Sapiens underwent genetic changes in their brains that allowed them to think in unprecedented ways and, most importantly, to communicate using complex language. This unique ability enabled Sapiens to do two things: first, to share vast amounts of information about the world around them, allowing for complex planning and execution of strategies (like hunting mammoths). Second, and most revolutionary, was the ability to talk about non-existent or fictional things, such as spirits, nations, laws, human rights, and money. It is this ability to believe in shared myths that allowed Sapiens to cooperate flexibly in large numbers, transcending small groups bound by personal relationships. This is what enabled us to build cities, empires, and global trade networks.</p><p>The Agricultural Revolution is often seen as a great leap forward for humanity, but Harari describes it as "history's biggest fraud." Although agriculture allowed the human population to explode, he argues that the life of the average individual became worse. Farmers worked harder than hunter-gatherers, had a poorer diet, and were more susceptible to famine and disease. Furthermore, agriculture created the concepts of ownership, social hierarchies, and elites who lived off the hard work of others.</p><p>Finally, the Scientific Revolution, triggered by humanity's admission of its ignorance, has driven incredibly rapid technological and social change in the last few centuries. This revolution, closely linked with capitalism and imperialism, has given Sapiens god-like powers to change the planet and even life itself. However, Harari concludes with provocative questions: with all this power, have we become happier? And where are we headed next?</p>`
+                },
+                genre: "Non-Fiksi",
+                audioSrc: "https://cdn.pixabay.com/download/audio/2022/08/04/audio_2d32030a90.mp3",
+                downloadUrl: "#",
+                status: "Tersedia",
+                rating: 5,
+                isFavorite: true,
+                reviews: []
+            },
+            {
+                id: 8,
+                title: { id: "Gadis Kretek", en: "Cigarette Girl" },
+                author: "Ratih Kumala",
+                cover: "https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1331718104l/13568082.jpg",
+                description: {
+                    id: "Pencarian jejak Jeng Yah, seorang perempuan legendaris di industri kretek Jawa Tengah.",
+                    en: "The search for the trail of Jeng Yah, a legendary woman in the Central Java kretek industry."
+                },
+                fullStory: {
+                    id: `<p>Pak Raja, pemilik Kretek Djagad Raja yang sekarat, tiba-tiba memanggil nama yang asing di telinga anak-anaknya: Jeng Yah. Di tengah napasnya yang tersengal, ia ingin bertemu dengan wanita ini untuk terakhir kalinya. Permintaan ini mendorong ketiga anaknya—Tegar, Karim, dan Lebas—untuk melakukan perjalanan melintasi Jawa, dari Jakarta hingga ke pelosok Kudus dan Magelang, untuk mencari jejak wanita misterius ini. Perjalanan mereka menjadi sebuah penelusuran sejarah keluarga dan rahasia besar di balik kesuksesan bisnis kretek ayah mereka.</p><p>Narasi kemudian beralih ke masa lalu, ke tahun 1960-an. Kita diperkenalkan pada Dasiyah, atau Jeng Yah, seorang wanita muda yang visioner dan memiliki bakat luar biasa dalam meracik saus kretek. Tidak seperti wanita pada zamannya, ia tidak hanya tertarik pada urusan domestik, tetapi juga terlibat aktif dalam bisnis Kretek Merdeka milik ayahnya. Ia memiliki "lidah emas" yang bisa merasakan setiap nuansa tembakau dan cengkeh, memungkinkannya menciptakan resep-resep rokok kretek yang tak tertandingi. Cintanya bersemi pada Soeraja, seorang buruh pelinting di pabrik ayahnya. Bersama, mereka bermimpi untuk menciptakan kretek terbaik di Indonesia.</p><p>Namun, impian mereka hancur oleh peristiwa politik G30S/PKI. Soeraja, karena sebuah kesalahpahaman, mengkhianati ayah Jeng Yah, yang kemudian ditangkap dan pabriknya diambil alih. Dalam kekacauan itu, Soeraja berhasil melarikan diri dengan membawa resep rahasia saus kretek ciptaan Jeng Yah. Dengan resep curian itulah, bertahun-tahun kemudian, ia membangun Kretek Djagad Raja dan menjadi kaya raya, mengubah namanya menjadi Raja. Ia menikahi wanita lain dan membangun keluarga, sementara Jeng Yah menanggung beban sejarah yang kelam sendirian.</p><p>Saat anak-anak Raja akhirnya menemukan kebenaran ini, mereka dihadapkan pada kenyataan pahit bahwa kerajaan bisnis mereka dibangun di atas pengkhianatan dan penderitaan seorang wanita. Novel ini bukan hanya tentang pencarian seorang wanita, tetapi juga tentang aroma tembakau, persaingan bisnis, kisah cinta yang tragis, dan bagaimana sejarah personal berkelindan dengan sejarah sebuah bangsa.</p>`,
+                    en: `<p>Pak Raja, the dying owner of Djagad Raja Kretek, suddenly calls out a name unfamiliar to his children: Jeng Yah. In his final breaths, he wants to meet this woman one last time. This request sends his three children—Tegar, Karim, and Lebas—on a journey across Java, from Jakarta to the remote corners of Kudus and Magelang, to find traces of this mysterious woman. Their journey becomes an exploration of family history and the great secret behind their father's successful kretek business.</p><p>The narrative then shifts to the past, to the 1960s. We are introduced to Dasiyah, or Jeng Yah, a visionary young woman with an extraordinary talent for blending kretek sauce. Unlike women of her time, she is not only interested in domestic affairs but is also actively involved in her father's Kretek Merdeka business. She has a "golden tongue" that can taste every nuance of tobacco and cloves, allowing her to create unparalleled kretek cigarette recipes. She falls in love with Soeraja, a cigarette roller in her father's factory. Together, they dream of creating the best kretek in Indonesia.</p><p>However, their dreams are shattered by the political events of G30S/PKI. Soeraja, due to a misunderstanding, betrays Jeng Yah's father, who is then arrested and his factory taken over. In the chaos, Soeraja manages to escape with Jeng Yah's secret kretek sauce recipe. With this stolen recipe, years later, he builds Djagad Raja Kretek and becomes wealthy, changing his name to Raja. He marries another woman and builds a family, while Jeng Yah bears the heavy burden of a dark history alone.</p><p>When Raja's children finally uncover this truth, they are faced with the bitter reality that their business empire was built on the betrayal and suffering of a woman. This novel is not just about the search for a woman, but also about the aroma of tobacco, business rivalries, a tragic love story, and how personal history intertwines with the history of a nation.</p>`
+                },
+                genre: "Sejarah",
+                audioSrc: "https://cdn.pixabay.com/download/audio/2022/09/20/audio_108a19de03.mp3",
+                downloadUrl: "#",
+                status: "Dibaca",
+                rating: 4.5,
+                isFavorite: false,
+                reviews: []
+            },
+            {
+                id: 9,
+                title: { id: "Perahu Kertas", en: "Paper Boat" },
+                author: "Dee Lestari",
+                cover: "https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1344264303l/15793233.jpg",
+                description: {
+                    id: "Kisah tentang dua jiwa, Kugy dan Keenan, yang terhubung oleh takdir, mimpi, dan surat-surat dalam perahu kertas.",
+                    en: "The story of two souls, Kugy and Keenan, connected by fate, dreams, and letters in paper boats."
+                },
+                fullStory: {
+                    id: `<p>Kugy adalah seorang gadis eksentrik, periang, dan penuh imajinasi. Sejak kecil, ia memiliki ritual unik: menuliskan setiap curahan hatinya di atas selembar kertas, melipatnya menjadi perahu, lalu menghanyutkannya ke air. Baginya, setiap perahu kertas adalah agen Neptunus yang akan menyampaikan pesannya. Di sisi lain, Keenan adalah seorang pemuda cerdas dan berbakat melukis, namun ia terpaksa menuruti keinginan ayahnya untuk kuliah di fakultas ekonomi di Bandung, mengubur mimpinya menjadi seorang pelukis.</p><p>Takdir mempertemukan mereka di Bandung. Bersama sahabat-sahabat mereka, Noni dan Eko, mereka membentuk sebuah ikatan yang kuat. Kugy dan Keenan merasakan getaran yang sama, sebuah koneksi jiwa yang mereka sebut sebagai "Radar Neptunus". Mereka saling mengagumi talenta masing-masing, Kugy dengan dongeng-dongengnya dan Keenan dengan lukisan-lukisannya. Namun, berbagai kesalahpahaman dan keraguan membuat mereka tidak pernah bisa menyatukan hati. Keenan menjalin hubungan dengan Wanda, seorang kurator cantik, sementara Kugy, patah hati, memutuskan untuk "menghilang" dan memulai hidup baru.</p><p>Bertahun-tahun berlalu. Keenan, setelah melewati berbagai rintangan, akhirnya memutuskan untuk mengejar passion melukisnya di Bali, dibantu oleh Pak Wayan, seorang seniman tua. Di sana, ia bertemu dengan Ludmila, seorang gadis yang menjadi inspirasi dan kekasihnya. Sementara itu, Kugy bekerja di sebuah biro iklan di Jakarta dan bertunangan dengan Remi, atasannya. Ketika mereka berpikir telah menemukan jalan hidup masing-masing, takdir kembali mempermainkan mereka. Sebuah proyek pekerjaan mempertemukan kembali Kugy dan Keenan. Pertemuan itu membuka kembali semua perasaan yang pernah mereka kubur. Mereka dihadapkan pada pilihan sulit: melanjutkan hidup mereka yang sekarang atau memperjuangkan cinta yang telah lama mereka pendam, sebuah cinta yang selalu terhubung oleh perahu-perahu kertas.</p>`,
+                    en: `<p>Kugy is an eccentric, cheerful, and imaginative girl. Since childhood, she has had a unique ritual: writing her feelings on a piece of paper, folding it into a boat, and letting it float on the water. For her, each paper boat is an agent of Neptune that will deliver her message. On the other hand, Keenan is a smart and talented young man in painting, but he is forced to follow his father's wish to study economics in Bandung, burying his dream of becoming a painter.</p><p>Fate brings them together in Bandung. Along with their friends, Noni and Eko, they form a strong bond. Kugy and Keenan feel the same vibration, a soul connection they call the "Neptune's Radar." They admire each other's talents, Kugy with her fairy tales and Keenan with his paintings. However, various misunderstandings and doubts prevent them from ever uniting their hearts. Keenan starts a relationship with Wanda, a beautiful curator, while Kugy, heartbroken, decides to "disappear" and start a new life.</p><p>Years pass. Keenan, after overcoming various obstacles, finally decides to pursue his passion for painting in Bali, helped by Pak Wayan, an old artist. There, he meets Ludmila, a girl who becomes his inspiration and lover. Meanwhile, Kugy works at an advertising agency in Jakarta and is engaged to Remi, her boss. Just when they think they have found their respective paths in life, fate plays with them again. A work project reunites Kugy and Keenan. That meeting reopens all the feelings they had buried. They are faced with a difficult choice: to continue with their current lives or to fight for the love they have long suppressed, a love that has always been connected by paper boats.</p>`
+                },
+                genre: "Fiksi",
+                audioSrc: "https://cdn.pixabay.com/download/audio/2022/08/02/audio_85f6062d98.mp3",
+                downloadUrl: "#",
+                status: "Tersedia",
+                rating: 4.7,
+                isFavorite: false,
+                reviews: []
+            },
+            {
+                id: 10,
+                title: { id: "Atomic Habits", en: "Atomic Habits" },
+                author: "James Clear",
+                cover: "https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1535115320l/40121378._SY475_.jpg",
+                description: {
+                    id: "Sebuah kerangka kerja praktis untuk perbaikan kecil setiap hari, yang menghasilkan hasil luar biasa.",
+                    en: "A practical framework for tiny, daily improvements that compound into remarkable results."
+                },
+                fullStory: {
+                    id: `<p>James Clear menyajikan argumen yang kuat bahwa perubahan besar dalam hidup tidak datang dari satu tindakan drastis, melainkan dari akumulasi ratusan atau ribuan keputusan kecil yang kita buat setiap hari. Inilah yang ia sebut sebagai "Atomic Habits"—kebiasaan-kebiasaan kecil seperti atom yang menjadi fondasi dari hasil yang luar biasa. Konsep intinya adalah perbaikan 1% setiap hari. Meskipun terlihat sepele, jika dilakukan secara konsisten selama setahun, perbaikan 1% setiap hari akan membuat Anda 37 kali lebih baik. Sebaliknya, penurunan 1% setiap hari akan membawa Anda mendekati nol.</p><p>Clear memecah proses pembentukan kebiasaan menjadi empat hukum sederhana yang bisa diikuti siapa saja: (1) Menjadikannya Terlihat (Make it Obvious), (2) Menjadikannya Menarik (Make it Attractive), (3) Menjadikannya Mudah (Make it Easy), dan (4) Menjadikannya Memuaskan (Make it Satisfying). Untuk menghilangkan kebiasaan buruk, kita hanya perlu membalik hukum-hukum ini. Misalnya, untuk membangun kebiasaan membaca, letakkan buku di atas bantal Anda (terlihat). Bergabunglah dengan klub buku di mana membaca adalah norma (menarik). Mulailah dengan membaca hanya satu halaman per hari (mudah). Dan catat setiap hari Anda membaca di kalender (memuaskan).</p><p>Salah satu ide paling kuat dalam buku ini adalah pentingnya fokus pada identitas daripada tujuan. Alih-alih berkata, "Saya ingin menurunkan berat badan" (tujuan), lebih baik fokus pada, "Saya adalah orang yang aktif dan sehat" (identitas). Perubahan identitas ini akan secara alami mendorong perilaku yang sesuai. Tujuan sejati bukanlah membaca satu buku, tetapi menjadi seorang pembaca. Tujuannya bukanlah berlari maraton, tetapi menjadi seorang pelari. Dengan mengubah cara kita memandang diri sendiri, kebiasaan-kebiasaan yang mendukung identitas baru itu akan lebih mudah terbentuk dan bertahan lama. Atomic Habits menawarkan panduan yang sangat praktis dan berbasis bukti untuk mengubah hidup Anda, satu kebiasaan kecil pada satu waktu.</p>`,
+                    en: `<p>James Clear presents a compelling argument that significant life changes don't come from one drastic action, but from the accumulation of hundreds or thousands of small decisions we make daily. These are what he calls "Atomic Habits"—habits as small as atoms that are the foundation of remarkable results. The core concept is the 1% improvement each day. Though it may seem trivial, if done consistently for a year, a 1% daily improvement will make you 37 times better. Conversely, a 1% daily decline will bring you close to zero.</p><p>Clear breaks down the habit formation process into four simple laws anyone can follow: (1) Make it Obvious, (2) Make it Attractive, (3) Make it Easy, and (4) Make it Satisfying. To break a bad habit, we simply need to invert these laws. For example, to build a reading habit, place a book on your pillow (obvious). Join a book club where reading is the norm (attractive). Start by reading just one page a day (easy). And track each day you read on a calendar (satisfying).</p><p>One of the most powerful ideas in the book is the importance of focusing on identity rather than goals. Instead of saying, "I want to lose weight" (a goal), it's better to focus on, "I am an active and healthy person" (an identity). This shift in identity will naturally drive corresponding behaviors. The true goal is not to read one book, but to become a reader. The goal is not to run a marathon, but to become a runner. By changing how we see ourselves, the habits that support that new identity are easier to form and maintain. Atomic Habits offers a highly practical and evidence-based guide to changing your life, one tiny habit at a time.</p>`
+                },
+                genre: "Self-Help",
+                audioSrc: "https://cdn.pixabay.com/download/audio/2022/01/21/audio_eb272d5301.mp3",
+                downloadUrl: "#",
+                status: "Dipinjam",
+                rating: 4.9,
+                isFavorite: false,
+                reviews: []
+            },
+            {
+                id: 11,
+                title: { id: "Pulang", en: "Homecoming" },
+                author: "Tere Liye",
+                cover: "https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1440502396l/26154627._SY475_.jpg",
+                description: {
+                    id: "Sebuah kisah laga tentang perjalanan seorang pemuda dari pedalaman menuju dunia shadow economy yang kejam.",
+                    en: "An action-packed story about a young man's journey from the countryside to the ruthless world of the shadow economy."
+                },
+                fullStory: {
+                    id: `<p>Bujang, seorang pemuda berusia lima belas tahun, tumbuh di sebuah lembah terpencil di pedalaman Sumatera. Kehidupannya sederhana, diisi dengan belajar mengaji, silat, dan menghormati tradisi. Namun, takdirnya berubah drastis ketika Tauke Besar, seorang pemimpin kuat dari dunia hitam (shadow economy), datang ke desanya. Melihat potensi luar biasa dalam diri Bujang, Tauke Besar menawarinya kesempatan untuk "pulang"—sebuah istilah untuk bergabung dengan keluarganya, sebuah organisasi ekonomi dan politik bawah tanah yang memiliki pengaruh global.</p><p>Bujang menerima tawaran itu dan meninggalkan kampung halamannya. Di bawah bimbingan Tauke Besar, ia ditempa menjadi seorang petarung dan ahli strategi yang tangguh. Ia belajar tentang kekuasaan, pengkhianatan, dan loyalitas di dunia yang tidak mengenal ampun. Ia melakukan perjalanan ke berbagai negara, dari Hong Kong hingga Meksiko, menjalankan misi berbahaya dan bertarung demi kepentingan keluarga. Bujang menjadi salah satu tukang pukul terbaik, seorang eksekutor yang dingin dan efisien. Namun, di tengah gemerlap kekuasaan dan kekerasan, ada kekosongan di dalam hatinya. Ia merindukan kedamaian lembahnya, nasihat ibunya, dan makna sejati dari kata "pulang".</p><p>Konflik memuncak ketika Bujang harus menghadapi musuh terbesarnya, yang ternyata memiliki hubungan tak terduga dengan masa lalunya. Pertarungan ini bukan hanya tentang perebutan kekuasaan, tetapi juga tentang pencarian jati diri. Bujang dihadapkan pada pertanyaan fundamental: di manakah rumahnya yang sesungguhnya? Apakah di tengah keluarganya yang penuh kekerasan, atau di lembah damai tempat ia dilahirkan? "Pulang" adalah sebuah novel yang memadukan aksi laga yang cepat, intrik ekonomi global, dan sebuah perjalanan emosional seorang anak manusia untuk menemukan makna dari sebuah kepulangan.</p>`,
+                    en: `<p>Bujang, a fifteen-year-old youth, grows up in a remote valley deep in Sumatra. His life is simple, filled with learning the Quran, silat, and respecting tradition. However, his destiny changes drastically when the Big Boss (Tauke Besar), a powerful leader from the shadow economy, comes to his village. Seeing extraordinary potential in Bujang, the Big Boss offers him a chance to "come home"—a term for joining his family, an underground economic and political organization with global influence.</p><p>Bujang accepts the offer and leaves his hometown. Under the guidance of the Big Boss, he is forged into a formidable fighter and strategist. He learns about power, betrayal, and loyalty in an unforgiving world. He travels to various countries, from Hong Kong to Mexico, carrying out dangerous missions and fighting for the family's interests. Bujang becomes one of the best enforcers, a cold and efficient executor. However, amidst the glitz of power and violence, there is an emptiness in his heart. He longs for the peace of his valley, his mother's advice, and the true meaning of the word "homecoming."</p><p>The conflict escalates when Bujang must face his greatest enemy, who turns out to have an unexpected connection to his past. This battle is not just about a power struggle, but also about a search for identity. Bujang is confronted with a fundamental question: where is his true home? Is it with his violent family, or in the peaceful valley where he was born? "Homecoming" is a novel that combines fast-paced action, global economic intrigue, and the emotional journey of a human being to find the meaning of coming home.</p>`
+                },
+                genre: "Fiksi",
+                audioSrc: "https://cdn.pixabay.com/download/audio/2022/12/29/audio_b796412152.mp3",
+                downloadUrl: "#",
+                status: "Tersedia",
+                rating: 4.8,
+                isFavorite: true,
+                reviews: []
+            }
+        ];
+
+        // Daftar pengguna untuk login (tanpa database)
+        const users = [
+            { username: 'siswa', password: 'siswapintar' },
+            { username: 'guru', password: 'gurubijak' },
+            { username: 'staf', password: 'stafperpus' },
+            { username: 'user', password: '123' },
+            { username: 'admin', password: 'adminpass' }
+        ];
+
+        // --- ELEMEN DOM ---
+        const loginPage = document.getElementById('login-page');
+        const mainApp = document.getElementById('main-app');
+        const loginForm = document.getElementById('login-form');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const loginError = document.getElementById('login-error');
+        const logoutBtn = document.getElementById('logout-btn');
+        const togglePasswordBtn = document.getElementById('toggle-password');
+        const eyeIcon = document.getElementById('eye-icon');
+        const eyeOffIcon = document.getElementById('eye-off-icon');
+
+        const bookListContainer = document.getElementById('book-list');
+        const searchInput = document.getElementById('searchInput');
+        const categoryFiltersContainer = document.getElementById('category-filters');
+        
+        const modal = document.getElementById('detailModal');
+        const closeModalBtn = document.getElementById('closeModal');
+        const modalCover = document.getElementById('modalCover');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalAuthor = document.getElementById('modalAuthor');
+        const modalDescription = document.getElementById('modalDescription');
+        const modalNarration = document.getElementById('modalNarration');
+        const statusSelect = document.getElementById('statusSelect');
+        const ratingStarsContainer = document.getElementById('ratingStars');
+        const downloadLink = document.getElementById('downloadLink');
+        const saveChangesBtn = document.getElementById('saveChanges');
+        const modalFavoriteBtn = document.getElementById('modalFavoriteBtn');
+        const readStoryBtn = document.getElementById('readStoryBtn');
+        
+        const bookAudio = document.getElementById('bookAudio');
+        const audioPlayPauseBtn = document.getElementById('audioPlayPauseBtn');
+        const playIcon = document.getElementById('playIcon');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const audioProgress = document.getElementById('audioProgress');
+
+        const reviewsListContainer = document.getElementById('modalReviewsList');
+        const reviewForm = document.getElementById('reviewForm');
+        const reviewerNameInput = document.getElementById('reviewerName');
+        const reviewCommentInput = document.getElementById('reviewComment');
+
+        const recommendationsList = document.getElementById('recommendationsList');
+        const notificationBanner = document.getElementById('notification-banner');
+        const closeNotificationBtn = document.getElementById('close-notification');
+
+        // Reader Page Elements
+        const readerPage = document.getElementById('reader-page');
+        const readerTitle = document.getElementById('reader-title');
+        const readerContent = document.getElementById('reader-content');
+        const backToLibraryBtn = document.getElementById('back-to-library-btn');
+
+        // Autoplay Elements
+        const autoplayToggle = document.getElementById('autoplay-toggle');
+        const autoplayToggleCircle = document.getElementById('autoplay-toggle-circle');
+        
+        // Music Player Elements
+        const musicPlayer = document.getElementById('music-player');
+        const songSelect = document.getElementById('song-select');
+        const musicPlayPauseBtn = document.getElementById('music-play-pause-btn');
+        const musicPlayIcon = document.getElementById('music-play-icon');
+        const musicPauseIcon = document.getElementById('music-pause-icon');
+        const volumeSlider = document.getElementById('volume-slider');
+        const backgroundAudio = document.getElementById('background-audio');
+
+
+        let currentBookId = null;
+        let currentRating = 0;
+        let currentLanguage = localStorage.getItem('libraryLanguage') || 'id';
+        let currentCategory = 'Semua';
+        let isAutoplayEnabled = localStorage.getItem('libraryAutoplay') === 'true';
+        let readingHistory = JSON.parse(localStorage.getItem('readingHistory')) || {};
+
+        const translations = {
+            id: {
+                header_title: "Perpustakaan Digital",
+                header_subtitle: "Jelajahi, Pinjam, dan Baca Buku Favorit Anda",
+                search_placeholder: "Cari judul atau penulis buku...",
+                modal_status_label: "Status Bacaan:",
+                modal_rating_label: "Beri Rating:",
+                modal_download_button: "Unduh E-Book",
+                modal_read_story_button: "Baca Cerita",
+                modal_save_button: "Simpan Perubahan & Tutup",
+                status_tersedia: "Tersedia",
+                status_dipinjam: "Sedang Dipinjam",
+                status_dibaca: "Selesai Dibaca",
+                no_books_found: "Buku tidak ditemukan.",
+                notification_title: "Pembaruan!",
+                notification_body: "Koleksi buku fiksi ilmiah baru telah ditambahkan. Ayo jelajahi!",
+                reviews_title: "Ulasan Pengguna",
+                review_name_placeholder: "Nama Anda",
+                review_comment_placeholder: "Tulis ulasan Anda...",
+                review_submit_button: "Kirim Ulasan",
+                no_reviews: "Belum ada ulasan untuk buku ini.",
+                audio_nook_title: "Pojok Audio",
+                recommendations_title: "Rekomendasi Untuk Anda",
+                category_all: "Semua",
+                category_favorite: "Favorit",
+                category_history: "Riwayat",
+                reader_back_button: "Kembali",
+                autoplay_label: "Audio Otomatis",
+                music_player_title: "Pemutar Musik",
+                music_off: "Musik Mati",
+                finished_on: "Selesai pada"
+            },
+            en: {
+                header_title: "Digital Library",
+                header_subtitle: "Explore, Borrow, and Read Your Favorite Books",
+                search_placeholder: "Search for book titles or authors...",
+                modal_status_label: "Reading Status:",
+                modal_rating_label: "Give Rating:",
+                modal_download_button: "Download E-Book",
+                modal_read_story_button: "Read Story",
+                modal_save_button: "Save Changes & Close",
+                status_tersedia: "Available",
+                status_dipinjam: "On Loan",
+                status_dibaca: "Read",
+                no_books_found: "No books found.",
+                notification_title: "Update!",
+                notification_body: "A new collection of science fiction books has been added. Let's explore!",
+                reviews_title: "User Reviews",
+                review_name_placeholder: "Your Name",
+                review_comment_placeholder: "Write your review...",
+                review_submit_button: "Submit Review",
+                no_reviews: "There are no reviews for this book yet.",
+                audio_nook_title: "Audio Nook",
+                recommendations_title: "Recommendations For You",
+                category_all: "All",
+                category_favorite: "Favorites",
+                category_history: "History",
+                reader_back_button: "Back",
+                autoplay_label: "Autoplay Audio",
+                music_player_title: "Music Player",
+                music_off: "Music Off",
+                finished_on: "Finished on"
+            }
+        };
+
+        const backgroundMusic = [
+            { nameKey: "music_off", artist: "", src: "" },
+            { name: "Semua Aku Dirayakan", artist: "Nadin Amizah (Vibe)", src: "https://cdn.pixabay.com/download/audio/2022/08/03/audio_51cf4b3433.mp3" },
+            { name: "Evaluasi", artist: "Hindia (Vibe)", src: "https://cdn.pixabay.com/download/audio/2022/10/27/audio_589716a573.mp3" }
+        ];
+
+        // --- FUNGSI-FUNGSI ---
+
+        // Fungsi untuk menyimpan data buku ke localStorage
+        function saveBooksToLocalStorage() {
+            localStorage.setItem('libraryBooks', JSON.stringify(books));
+        }
+
+        // Ambil data buku dari localStorage, atau gunakan data awal jika tidak ada
+        let books = JSON.parse(localStorage.getItem('libraryBooks')) || initialBooks;
+        // Jika pertama kali, simpan data awal
+        if (!localStorage.getItem('libraryBooks')) {
+            saveBooksToLocalStorage();
+        }
+
+
+        function getHeartSVG(isFavorite) {
+            const fill = isFavorite ? 'currentColor' : 'none';
+            const stroke = isFavorite ? 'none' : 'currentColor';
+            return `<svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
+        }
+
+        function generateStars(rating) {
+            let starsHTML = '';
+            for (let i = 1; i <= 5; i++) {
+                if (i <= rating) {
+                    starsHTML += `<svg class="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>`;
+                } else if (i - 0.5 <= rating) {
+                    starsHTML += `<svg class="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z M10 12.585l2.14 1.55-.408-2.42.174.125a1 1 0 00.364-1.118L10 8.72V12.585z"></path></svg>`;
+                } else {
+                    starsHTML += `<svg class="w-5 h-5 text-gray-300 dark:text-gray-600" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>`;
+                }
+            }
+            return starsHTML;
+        }
+
+        function renderBooks(bookArray) {
+            bookListContainer.innerHTML = '';
+            if (bookArray.length === 0) {
+                bookListContainer.innerHTML = `<p class="col-span-full text-center text-gray-500">${translations[currentLanguage].no_books_found}</p>`;
+                return;
+            }
+            bookArray.forEach(book => {
+                const statusClass = book.status === 'Tersedia' ? 'status-tersedia' : (book.status === 'Dipinjam' ? 'status-dipinjam' : 'status-dibaca');
+                
+                let statusTextKey = 'status_' + book.status.toLowerCase().replace(' ', '_');
+                let statusText = translations[currentLanguage][statusTextKey] || book.status;
+
+                let historyInfoHTML = '';
+                if (currentCategory === 'Riwayat' && readingHistory[book.id]) {
+                    historyInfoHTML = `<p class="text-xs text-green-600 dark:text-green-400 mt-1">${translations[currentLanguage].finished_on} ${readingHistory[book.id]}</p>`;
+                }
+
+                const bookCard = `
+                    <div class="book-card bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden flex flex-col cursor-pointer" data-id="${book.id}">
+                        <div class="relative pt-[140%]"> 
+                             <img src="${book.cover}" alt="Sampul ${book.title.id}" class="absolute top-0 left-0 w-full h-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/300x420/334155/e2e8f0?text=Cover+Not+Found';">
+                             <button class="favorite-btn absolute top-2 right-2 bg-black bg-opacity-40 rounded-full p-2 text-red-500 transition" data-id="${book.id}">
+                                ${getHeartSVG(book.isFavorite)}
+                             </button>
+                        </div>
+                        <div class="p-4 flex flex-col flex-grow">
+                            <h3 class="text-lg font-bold truncate">${book.title ? book.title[currentLanguage] : ''}</h3>
+                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-2 truncate">${book.author}</p>
+                            ${historyInfoHTML}
+                            <div class="flex items-center mt-auto pt-2">
+                                <div class="flex items-center">${generateStars(book.rating)}</div>
+                                <span class="ml-auto status-badge ${statusClass}">${statusText}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                bookListContainer.innerHTML += bookCard;
+            });
+        }
+        
+        function openModal(book) {
+            currentBookId = book.id;
+            currentRating = book.rating;
+            modalCover.src = book.cover;
+            modalTitle.textContent = book.title ? book.title[currentLanguage] : '';
+            modalAuthor.textContent = book.author;
+            modalDescription.textContent = book.description ? book.description[currentLanguage] : '';
+            modalNarration.textContent = book.narration ? book.narration[currentLanguage] : '';
+            statusSelect.value = book.status;
+            downloadLink.href = book.downloadUrl;
+            modalFavoriteBtn.innerHTML = getHeartSVG(book.isFavorite);
+            
+            bookAudio.pause();
+            bookAudio.currentTime = 0;
+            bookAudio.src = book.audioSrc;
+            
+            if (isAutoplayEnabled) {
+                backgroundAudio.pause();
+                bookAudio.play().catch(e => console.log("Autoplay was prevented."));
+                playIcon.classList.add('hidden');
+                pauseIcon.classList.remove('hidden');
+            } else {
+                playIcon.classList.remove('hidden');
+                pauseIcon.classList.add('hidden');
+            }
+            audioProgress.style.width = '0%';
+            
+            renderModalStars(book.rating);
+            renderReviews(book.reviews);
+            renderRecommendations(book);
+            reviewForm.reset();
+            modal.classList.remove('hidden');
+        }
+
+        function renderReviews(reviews) {
+            reviewsListContainer.innerHTML = '';
+            if (!reviews || reviews.length === 0) {
+                reviewsListContainer.innerHTML = `<p class="text-sm text-gray-500 italic">${translations[currentLanguage].no_reviews}</p>`;
+                return;
+            }
+            reviews.forEach(review => {
+                const reviewEl = `
+                    <div class="review-item pb-2">
+                        <p class="font-semibold text-gray-800 dark:text-gray-200">${review.user}</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">${review.comment}</p>
+                    </div>
+                `;
+                reviewsListContainer.innerHTML += reviewEl;
+            });
+        }
+
+        function renderRecommendations(currentBook) {
+            recommendationsList.innerHTML = '';
+            const recommended = books.filter(book => book.genre === currentBook.genre && book.id !== currentBook.id).slice(0, 3);
+            
+            recommended.forEach(book => {
+                const altText = book.title ? book.title[currentLanguage] : 'Book Cover';
+                const recEl = `
+                    <div class="recommendation-item cursor-pointer" data-id="${book.id}">
+                        <img src="${book.cover}" alt="${altText}" class="w-full h-auto object-cover rounded-md shadow-md" onerror="this.onerror=null;this.src='https://placehold.co/100x140/334155/e2e8f0?text=Cover';">
+                    </div>
+                `;
+                recommendationsList.innerHTML += recEl;
+            });
+        }
+        
+        function renderModalStars(rating) {
+            ratingStarsContainer.innerHTML = '';
+            for(let i=1; i <= 5; i++) {
+                const star = document.createElement('span');
+                star.innerHTML = `<svg class="w-8 h-8 cursor-pointer" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>`;
+                star.dataset.value = i;
+                if (i <= rating) star.classList.add('text-yellow-400');
+                ratingStarsContainer.appendChild(star);
+            }
+        }
+
+        function closeModal() {
+            bookAudio.pause();
+            modal.classList.add('hidden');
+        }
+
+        function openReader(book) {
+            readerTitle.textContent = book.title ? book.title[currentLanguage] : '';
+            readerContent.innerHTML = book.fullStory ? book.fullStory[currentLanguage] : '';
+            mainApp.classList.add('hidden');
+            modal.classList.add('hidden');
+            musicPlayer.classList.add('hidden');
+            readerPage.classList.remove('hidden');
+            readerContent.scrollTop = 0; // Scroll to top
+        }
+
+        function closeReader() {
+            readerPage.classList.add('hidden');
+            musicPlayer.classList.remove('hidden');
+            mainApp.classList.remove('hidden');
+        }
+
+        function renderCategories() {
+            const genres = [
+                { key: "category_all", value: "Semua"},
+                { key: "category_favorite", value: "Favorit"},
+                { key: "category_history", value: "Riwayat"},
+                ...new Set(books.map(book => book.genre))
+            ];
+            categoryFiltersContainer.innerHTML = genres.map(genre => {
+                const isObject = typeof genre === 'object';
+                const value = isObject ? genre.value : genre;
+                const text = isObject ? translations[currentLanguage][genre.key] : genre;
+
+                return `<button class="px-4 py-2 text-sm font-semibold rounded-full transition focus:outline-none ${value === currentCategory ? 'bg-blue-600 text-white' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'}" data-genre="${value}">
+                    ${text}
+                </button>`
+            }).join('');
+        }
+
+        function applyFilters() {
+            const searchTerm = searchInput.value.toLowerCase();
+            let filteredBooks;
+
+            if (currentCategory === 'Favorit') {
+                filteredBooks = books.filter(book => book.isFavorite);
+            } else if (currentCategory === 'Riwayat') {
+                filteredBooks = books.filter(book => readingHistory.hasOwnProperty(book.id));
+            } else if (currentCategory === 'Semua') {
+                filteredBooks = books;
+            } else {
+                filteredBooks = books.filter(book => book.genre === currentCategory);
+            }
+            
+            if (searchTerm) {
+                filteredBooks = filteredBooks.filter(book => 
+                    (book.title && book.title.id.toLowerCase().includes(searchTerm)) || 
+                    (book.title && book.title.en.toLowerCase().includes(searchTerm)) ||
+                    (book.author && book.author.toLowerCase().includes(searchTerm))
+                );
+            }
+            
+            renderBooks(filteredBooks);
+        }
+
+        function setLanguage(lang) {
+            currentLanguage = lang;
+            localStorage.setItem('libraryLanguage', lang);
+
+            document.querySelectorAll('[data-key]').forEach(element => {
+                const key = element.dataset.key;
+                if (translations[lang][key]) {
+                    if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+                        element.placeholder = translations[lang][key];
+                    } else {
+                        element.textContent = translations[lang][key];
+                    }
+                }
+            });
+
+            const langIdBtn = document.getElementById('lang-id');
+            const langEnBtn = document.getElementById('lang-en');
+            if (lang === 'id') {
+                langIdBtn.classList.add('bg-blue-600', 'text-white');
+                langEnBtn.classList.remove('bg-blue-600', 'text-white');
+            } else {
+                langEnBtn.classList.add('bg-blue-600', 'text-white');
+                langIdBtn.classList.remove('bg-blue-600', 'text-white');
+            }
+            populateSongSelect();
+            renderCategories(); // Re-render categories for translation
+            applyFilters();
+        }
+
+        function toggleFavorite(bookId) {
+            const book = books.find(b => b.id === bookId);
+            if (book) {
+                book.isFavorite = !book.isFavorite;
+                saveBooksToLocalStorage();
+                applyFilters();
+
+                // if modal is open for this book, update its heart icon
+                if (!modal.classList.contains('hidden') && currentBookId === bookId) {
+                    modalFavoriteBtn.innerHTML = getHeartSVG(book.isFavorite);
+                }
+            }
+        }
+        
+        function updateAutoplayToggleUI() {
+            autoplayToggle.setAttribute('aria-checked', isAutoplayEnabled);
+            if (isAutoplayEnabled) {
+                autoplayToggle.classList.remove('bg-gray-200', 'dark:bg-gray-700');
+                autoplayToggle.classList.add('bg-blue-600');
+                autoplayToggleCircle.classList.remove('translate-x-0');
+                autoplayToggleCircle.classList.add('translate-x-5');
+            } else {
+                autoplayToggle.classList.remove('bg-blue-600');
+                autoplayToggle.classList.add('bg-gray-200', 'dark:bg-gray-700');
+                autoplayToggleCircle.classList.remove('translate-x-5');
+                autoplayToggleCircle.classList.add('translate-x-0');
+            }
+        }
+        
+        function populateSongSelect() {
+            const savedTrackIndex = localStorage.getItem('libraryMusicTrack') || 0;
+            songSelect.innerHTML = '';
+            backgroundMusic.forEach((song, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                if (song.nameKey) { // For "Music Off"
+                    option.textContent = translations[currentLanguage][song.nameKey];
+                } else {
+                    option.textContent = `${song.artist} - ${song.name}`;
+                }
+                songSelect.appendChild(option);
+            });
+            songSelect.selectedIndex = savedTrackIndex;
+        }
+
+        // --- EVENT LISTENERS ---
+        
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const user = usernameInput.value;
+            const pass = passwordInput.value;
+            
+            const foundUser = users.find(u => u.username === user && u.password === pass);
+            
+            if (foundUser) {
+                localStorage.setItem('isLoggedIn', 'true');
+                loginPage.classList.add('hidden');
+                mainApp.classList.remove('hidden');
+            } else {
+                loginError.classList.remove('hidden');
+            }
+        });
+
+        logoutBtn.addEventListener('click', () => {
+            localStorage.removeItem('isLoggedIn');
+            mainApp.classList.add('hidden');
+            loginPage.classList.remove('hidden');
+            loginForm.reset();
+        });
+        
+        togglePasswordBtn.addEventListener('click', () => {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            eyeIcon.classList.toggle('hidden');
+            eyeOffIcon.classList.toggle('hidden');
+        });
+
+        searchInput.addEventListener('input', applyFilters);
+
+        categoryFiltersContainer.addEventListener('click', (e) => {
+            if (e.target.tagName === 'BUTTON') {
+                const selectedGenre = e.target.dataset.genre;
+                currentCategory = selectedGenre;
+                renderCategories(); // re-render to update active state
+                applyFilters();
+            }
+        });
+
+
+        bookListContainer.addEventListener('click', (e) => {
+            const favoriteBtn = e.target.closest('.favorite-btn');
+            const card = e.target.closest('.book-card');
+
+            if (favoriteBtn) {
+                e.stopPropagation();
+                const bookId = parseInt(favoriteBtn.dataset.id);
+                toggleFavorite(bookId);
+                return;
+            }
+
+            if (card) {
+                const bookId = parseInt(card.dataset.id);
+                const book = books.find(b => b.id === bookId);
+                if (book) openModal(book);
+            }
+        });
+        
+        ratingStarsContainer.addEventListener('click', (e) => {
+            const star = e.target.closest('span');
+            if(star) {
+                currentRating = parseInt(star.dataset.value);
+                renderModalStars(currentRating);
+            }
+        });
+
+        modalFavoriteBtn.addEventListener('click', () => {
+            toggleFavorite(currentBookId);
+        });
+        
+        closeModalBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if(e.target === modal) closeModal(); });
+
+        saveChangesBtn.addEventListener('click', () => {
+            const bookIndex = books.findIndex(b => b.id === currentBookId);
+            if (bookIndex !== -1) {
+                const oldStatus = books[bookIndex].status;
+                const newStatus = statusSelect.value;
+                
+                // Update Reading History
+                if (newStatus === 'Dibaca' && oldStatus !== 'Dibaca') {
+                    const today = new Date().toISOString().split('T')[0];
+                    readingHistory[currentBookId] = today;
+                } else if (newStatus !== 'Dibaca' && oldStatus === 'Dibaca') {
+                    delete readingHistory[currentBookId];
+                }
+                localStorage.setItem('readingHistory', JSON.stringify(readingHistory));
+
+                books[bookIndex].status = newStatus;
+                books[bookIndex].rating = currentRating;
+                saveBooksToLocalStorage();
+                applyFilters();
+                closeModal();
+            }
+        });
+
+        reviewForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const reviewerName = reviewerNameInput.value.trim();
+            const reviewComment = reviewCommentInput.value.trim();
+
+            if (reviewerName && reviewComment) {
+                const book = books.find(b => b.id === currentBookId);
+                if (book) {
+                    if (!book.reviews) book.reviews = [];
+                    book.reviews.push({ user: reviewerName, comment: reviewComment });
+                    saveBooksToLocalStorage();
+                    renderReviews(book.reviews);
+                    reviewForm.reset();
+                }
+            }
+        });
+
+        recommendationsList.addEventListener('click', (e) => {
+            const recItem = e.target.closest('.recommendation-item');
+            if (recItem) {
+                const bookId = parseInt(recItem.dataset.id);
+                const book = books.find(b => b.id === bookId);
+                if (book) openModal(book);
+            }
+        });
+
+        audioPlayPauseBtn.addEventListener('click', () => {
+            if (bookAudio.paused) {
+                backgroundAudio.pause(); // Pause background music
+                bookAudio.play();
+                playIcon.classList.add('hidden');
+                pauseIcon.classList.remove('hidden');
+            } else {
+                bookAudio.pause();
+                playIcon.classList.remove('hidden');
+                pauseIcon.classList.add('hidden');
+            }
+        });
+
+        bookAudio.addEventListener('timeupdate', () => {
+            if(bookAudio.duration) {
+               const progressPercent = (bookAudio.currentTime / bookAudio.duration) * 100;
+               audioProgress.style.width = `${progressPercent}%`;
+            }
+        });
+
+        bookAudio.addEventListener('ended', () => {
+            playIcon.classList.remove('hidden');
+            pauseIcon.classList.add('hidden');
+            audioProgress.style.width = '0%';
+        });
+        
+        readStoryBtn.addEventListener('click', () => {
+            const book = books.find(b => b.id === currentBookId);
+            if (book) {
+                openReader(book);
+            }
+        });
+
+        backToLibraryBtn.addEventListener('click', closeReader);
+
+        closeNotificationBtn.addEventListener('click', () => { notificationBanner.style.display = 'none'; });
+        
+        document.getElementById('lang-id').addEventListener('click', () => setLanguage('id'));
+        document.getElementById('lang-en').addEventListener('click', () => setLanguage('en'));
+        
+        autoplayToggle.addEventListener('click', () => {
+            isAutoplayEnabled = !isAutoplayEnabled;
+            localStorage.setItem('libraryAutoplay', isAutoplayEnabled);
+            updateAutoplayToggleUI();
+        });
+
+        // Music Player Listeners
+        songSelect.addEventListener('change', () => {
+            const selectedIndex = songSelect.value;
+            localStorage.setItem('libraryMusicTrack', selectedIndex);
+            if (selectedIndex > 0) {
+                backgroundAudio.src = backgroundMusic[selectedIndex].src;
+                backgroundAudio.play().catch(e => console.log("Background audio autoplay prevented."));
+            } else {
+                backgroundAudio.pause();
+            }
+        });
+
+        musicPlayPauseBtn.addEventListener('click', () => {
+            if (backgroundAudio.paused && songSelect.value > 0) {
+                backgroundAudio.play().catch(e => console.log("Background audio autoplay prevented."));
+            } else {
+                backgroundAudio.pause();
+            }
+        });
+        
+        backgroundAudio.addEventListener('play', () => {
+            musicPlayIcon.classList.add('hidden');
+            musicPauseIcon.classList.remove('hidden');
+        });
+
+        backgroundAudio.addEventListener('pause', () => {
+            musicPlayIcon.classList.remove('hidden');
+            musicPauseIcon.classList.add('hidden');
+        });
+
+        volumeSlider.addEventListener('input', (e) => {
+            backgroundAudio.volume = e.target.value;
+            localStorage.setItem('libraryMusicVolume', e.target.value);
+        });
+
+        
+        // --- INISIALISASI APLIKASI ---
+        document.addEventListener('DOMContentLoaded', () => {
+            if (localStorage.getItem('isLoggedIn') === 'true') {
+                loginPage.classList.add('hidden');
+                mainApp.classList.remove('hidden');
+            } else {
+                loginPage.classList.remove('hidden');
+                mainApp.classList.add('hidden');
+            }
+            // Initialize music player state
+            const savedVolume = localStorage.getItem('libraryMusicVolume') || 0.5;
+            volumeSlider.value = savedVolume;
+            backgroundAudio.volume = savedVolume;
+            
+            populateSongSelect();
+            updateAutoplayToggleUI();
+            setLanguage(currentLanguage);
+        });
+
+    </script>
+
+</body>
+</html>
+
+
